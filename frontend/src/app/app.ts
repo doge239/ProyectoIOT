@@ -3,11 +3,14 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Api, ApiError, SiteConfig, Slot, Snapshot, State } from './api';
 
+type Mode = 'simulacion' | 'hall';
+
 @Component({
   selector: 'app-root', imports: [FormsModule, DatePipe],
   templateUrl: './app.html', styleUrl: './app.css',
 })
 export class App implements OnInit, OnDestroy {
+  private readonly modeKey = 'parking-mode';
   api = inject(Api);
   ready = signal(false);
   authenticated = signal(false);
@@ -16,6 +19,7 @@ export class App implements OnInit, OnDestroy {
   error = signal('');
   notice = signal('');
   slots = signal<Slot[]>([]);
+  mode = signal<Mode | null>(this.readMode());
   config = signal<SiteConfig>({ nombre: 'Estacionamiento IoT', segundos_sin_datos: 5 });
   updated = signal<string | null>(null);
   tab = signal<'overview' | 'slots' | 'settings'>('overview');
@@ -26,16 +30,21 @@ export class App implements OnInit, OnDestroy {
   editing = signal<Slot | null>(null);
   settingsDraft: SiteConfig = { nombre: '', segundos_sin_datos: 5 };
   modalError = signal('');
-  readonly labels: Record<State, string> = { libre: 'Libre', ocupado: 'Ocupado', sin_datos: 'Sin datos', deshabilitado: 'Deshabilitado' };
+  readonly labels: Record<State, string> = { libre: 'Libre', ocupado: 'Ocupado', sin_datos: 'Sin datos', deshabilitado: 'Desactivado' };
   readonly states: State[] = ['libre', 'ocupado', 'sin_datos', 'deshabilitado'];
+  visibleSlots = computed(() => this.mode() === 'hall'
+    ? this.slots().filter(slot => slot.id === 'H1')
+    : this.slots().filter(slot => slot.id.startsWith('A')));
+  hallSlot = computed(() => this.mode() === 'hall' ? this.visibleSlots()[0] ?? null : null);
+  modeLabel = computed(() => this.mode() === 'hall' ? 'Hall real · H1' : 'Simulación · A1–A4');
   counts = computed(() => {
     const counts = { libre: 0, ocupado: 0, sin_datos: 0, deshabilitado: 0 };
-    this.slots().forEach(slot => counts[slot.estado]++);
+    this.visibleSlots().forEach(slot => counts[slot.estado]++);
     return counts;
   });
-  enabledCount = computed(() => this.slots().filter(slot => slot.habilitado).length);
+  enabledCount = computed(() => this.visibleSlots().filter(slot => slot.habilitado).length);
   occupation = computed(() => this.enabledCount() ? Math.round(this.counts().ocupado / this.enabledCount() * 100) : 0);
-  filtered = computed(() => this.slots().filter(slot =>
+  filtered = computed(() => this.visibleSlots().filter(slot =>
     (this.filter() === 'todos' || slot.estado === this.filter()) &&
     `${slot.id} ${slot.nombre} ${slot.sector}`.toLocaleLowerCase().includes(this.search().toLocaleLowerCase())));
   private timer?: ReturnType<typeof setTimeout>;
@@ -47,6 +56,27 @@ export class App implements OnInit, OnDestroy {
   private visibilityHandler = () => {
     if (document.visibilityState === 'visible' && this.authenticated()) void this.refresh();
   };
+
+  private readMode(): Mode | null {
+    try {
+      const value = localStorage.getItem(this.modeKey);
+      return value === 'simulacion' || value === 'hall' ? value : null;
+    } catch { return null; }
+  }
+
+  setMode(mode: Mode) {
+    this.mode.set(mode);
+    try { localStorage.setItem(this.modeKey, mode); } catch { /* almacenamiento no disponible */ }
+    this.search.set(''); this.filter.set('todos'); this.tab.set('overview');
+    this.error.set(''); this.notice.set('');
+    window.scrollTo(0, 0);
+  }
+
+  changeMode() {
+    this.mode.set(null);
+    this.error.set(''); this.notice.set('');
+    window.scrollTo(0, 0);
+  }
 
   async ngOnInit() {
     document.addEventListener('visibilitychange', this.visibilityHandler);

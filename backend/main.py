@@ -17,7 +17,7 @@ from pwdlib import PasswordHash
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.orm import Session
 
-from .config import ROOT, Settings
+from .config import KNOWN_SLOTS, ROOT, Settings
 from .database import AdminSession, Base, LoginLimit, SiteSettings, Slot, open_database
 
 
@@ -81,10 +81,12 @@ def create_app(settings=None):
         event_loop = asyncio.get_running_loop()
         Base.metadata.create_all(engine)
         with sessions.begin() as db:
-            for number in range(1, 5):
-                slot_id = f"A{number}"
+            for slot_id in KNOWN_SLOTS:
                 if db.get(Slot, slot_id) is None:
-                    db.add(Slot(id=slot_id, name=slot_id))
+                    if slot_id == "H1":
+                        db.add(Slot(id=slot_id, name="Hall 1", zone="Sector Hall"))
+                    else:
+                        db.add(Slot(id=slot_id, name=slot_id))
             if db.get(SiteSettings, 1) is None:
                 db.add(SiteSettings(id=1))
             if db.get(LoginLimit, "admin") is None:

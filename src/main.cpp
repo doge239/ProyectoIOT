@@ -38,6 +38,8 @@ constexpr uint32_t SAMPLE_INTERVAL_MS = 40;
 constexpr uint32_t MIN_SEND_INTERVAL_MS = 100;
 constexpr uint32_t ERROR_RETRY_MS = 1000;
 constexpr uint32_t WIFI_RETRY_MS = 10000;
+constexpr uint32_t NTP_RETRY_MS = 10000;
+constexpr time_t NTP_MIN_EPOCH = 1700000000;
 constexpr int OCCUPIED_THRESHOLD = 2500;
 constexpr int FREE_THRESHOLD = 1800;
 
@@ -62,6 +64,7 @@ uint32_t lastSample;
 uint8_t lastSentSignature = 255;
 bool lastSendFailed;
 uint32_t lastWifiAttempt;
+uint32_t lastNtpAttempt;
 bool wifiWasConnected;
 WiFiClient plainClient;
 WiFiClientSecure secureClient;
@@ -108,9 +111,15 @@ uint8_t telemetrySignature() {
   return signature;
 }
 
+void startTimeSync() {
+  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  lastNtpAttempt = millis();
+  Serial.printf("Sincronizando hora NTP... t=%ld\n", static_cast<long>(time(nullptr)));
+}
+
 bool sendTelemetry(const String& payload) {
   const bool secure = String(TELEMETRY_URL).startsWith("https://");
-  if (secure && time(nullptr) < 1700000000) {
+  if (secure && time(nullptr) < NTP_MIN_EPOCH) {
     Serial.println("Esperando hora NTP para verificar HTTPS...");
     return false;
   }
@@ -154,7 +163,6 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, IOT_WIFI_PASSWORD, IOT_WIFI_CHANNEL);
-  configTime(0, 0, "pool.ntp.org", "time.google.com");
   lastWifiAttempt = millis();
   Serial.println("Estacionamiento IoT | Conectando a Wokwi-GUEST...");
 }
@@ -167,11 +175,16 @@ void loop() {
     if (connected) {
       Serial.print("Wi-Fi conectado. IP: ");
       Serial.println(WiFi.localIP());
+      startTimeSync();
     } else {
       Serial.println("Wi-Fi desconectado.");
       telemetryHttp.end();
       httpReady = false;
     }
+  }
+
+  if (connected && time(nullptr) < NTP_MIN_EPOCH && now - lastNtpAttempt >= NTP_RETRY_MS) {
+    startTimeSync();
   }
 
   if (connected && now - lastSample >= SAMPLE_INTERVAL_MS) {

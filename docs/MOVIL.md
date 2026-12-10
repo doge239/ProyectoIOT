@@ -5,6 +5,12 @@ Capacitor 8 está instalado y configurado en `frontend/capacitor.config.ts` para
 reutilizar la misma interfaz. Se genera un APK de prueba firmado con la clave
 debug del equipo; no hay publicación en tiendas ni APK release de distribución.
 
+Tras iniciar sesión, en la primera visita el panel pide elegir **Simulación**
+(A1–A4) o **Hall real** (H1). La preferencia se guarda en el almacenamiento
+local del WebView y se cambia desde Configuración. El APK no contiene claves de sensores ni la
+contraseña del administrador; para el modo Hall el backend debe tener H1 y el
+ESP32-C3 debe estar reportando.
+
 ## Compilar e instalar el APK de prueba
 
 Desde la raíz en PowerShell, con Java 21 y el SDK de Android instalados:
@@ -26,9 +32,11 @@ consultar Railway. Para distribuir en una tienda necesitas generar un build
 release y gestionar una clave de firma propia.
 
 La APK generada fue verificada con `apksigner` e instalada en un emulador
-Android. Se comprobaron login contra Railway, carga de los cuatro puestos,
-apertura del editor y cierre de sesión. La configuración incluida usa HTTPS
-y no contiene la contraseña del administrador ni claves de sensores.
+Android. Se comprobaron login contra Railway, carga de los cuatro puestos
+simulados, apertura del editor y cierre de sesión. La interfaz incluye el
+selector de modo; al elegir Hall real se muestra solo H1, siempre que el
+backend tenga ese puesto y el sensor esté reportando. La configuración incluida
+usa HTTPS y no contiene la contraseña del administrador ni claves de sensores.
 
 La versión 1.1 (versionCode 2) recibe los cambios por una conexión en vivo,
 sin esperar consultas cada 1,5 segundos. Puede instalarse sobre la APK 1.0

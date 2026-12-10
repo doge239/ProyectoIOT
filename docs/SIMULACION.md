@@ -1,5 +1,11 @@
 # Probar con Wokwi
 
+Tras iniciar sesión, el panel pregunta en la primera visita si usar
+**Simulación** o **Hall real**. Esta guía cubre la simulación Wokwi con los
+puestos A1–A4. El modo Hall real
+usa un ESP32-C3 Super Mini y un sensor 49E; consulta [HALL.md](HALL.md). En
+modo Simulación, H1 no se muestra aunque el backend lo tenga creado.
+
 ## Configuración activa en este equipo: Railway
 
 El firmware optimizado conserva la conexión HTTPS y detecta cambios cada
@@ -14,9 +20,9 @@ sincronización NTP y establecimiento de TLS.
 de sensor, y el firmware principal se recompiló con esa configuración.
 Detén una simulación que ya estuviera abierta y vuelve a ejecutar
 **F1 → Wokwi: Start Simulator** para cargar el firmware nuevo. Abre la APK
-o el [panel web](https://frontend-production-c90993e9.up.railway.app) e inicia
-sesión con las credenciales de producción. No necesitas ejecutar el servidor
-Python local para esta conexión.
+o el [panel web](https://frontend-production-c52e3afc.up.railway.app) e inicia
+sesión con las credenciales de producción. Elige **Simulación** para ver
+A1–A4. No necesitas ejecutar el servidor Python local para esta conexión.
 
 Sube el potenciómetro A2 al máximo para verlo ocupado; bájalo al mínimo para
 verlo libre. Si un puesto está deshabilitado administrativamente, debes
@@ -75,3 +81,19 @@ reportarían sobre los mismos identificadores.
 
 El firmware usa HTTP solo en el servidor local. Para Railway usa la URL HTTPS
 de tu backend. Cambiar el nombre visible de A1 no cambia su identificador físico.
+
+## Cambiar entre simulación y Hall
+
+El modo se guarda por navegador en `localStorage` (`parking-mode`). Cámbialo
+desde el distintivo del modo en la barra superior o desde **Configuración →
+Fuente de los puestos**. No hace falta reiniciar el backend ni volver a
+flashear.
+
+- **Simulación:** muestra A1–A4. Es la opción que usa Wokwi.
+- **Hall real:** muestra solo H1 con el diagnóstico del sensor 49E.
+- H1 existe en el backend en ambos modos; el filtro es visual.
+
+`wokwi.toml` apunta a `.pio/build/esp32dev/firmware.bin`, así que compila el
+entorno `esp32dev` antes de iniciar el simulador. El entorno `hall` está
+pensado para la placa física y no se simula en Wokwi. Para el montaje real
+consulta [HALL.md](HALL.md).
