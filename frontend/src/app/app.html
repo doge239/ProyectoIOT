@@ -5,12 +5,17 @@
     <section class="login-intro">
       <a class="brand" href="/" aria-label="Inicio"><span class="brand-mark">P<span>·</span></span><span>parquea<span class="brand-suffix"> / IoT</span></span></a>
       <div class="intro-copy"><span class="eyebrow">CADA ESPACIO, BAJO CONTROL</span><h1>Tu estacionamiento.<br>En tiempo real.</h1><p>Una vista clara de cada puesto, desde donde estés.</p>
-        <div class="mini-parking" aria-hidden="true"><span>A1<i class="mini-car"></i></span><span class="available">A2<small>LIBRE</small></span><span>A3<i class="mini-car"></i></span><span class="available">A4<small>LIBRE</small></span></div>
+        @if (mode() === 'hall') {
+          <div class="mini-parking single" aria-hidden="true"><span class="available">H1<small>HALL 49E</small></span></div>
+        } @else {
+          <div class="mini-parking" aria-hidden="true"><span>A1<i class="mini-car"></i></span><span class="available">A2<small>LIBRE</small></span><span>A3<i class="mini-car"></i></span><span class="available">A4<small>LIBRE</small></span></div>
+        }
         <div class="intro-caption"><span class="dot"></span> Sensores conectados. Decisiones simples.</div>
       </div><p class="intro-footer">GESTIÓN DE ESTACIONAMIENTOS · SISTEMA IoT</p>
     </section>
     <section class="login-panel">
-      <div class="login-card"><span class="eyebrow muted">PANEL DE ADMINISTRACIÓN</span><h2>Bienvenido de vuelta</h2><p class="subtle">Ingresa para supervisar y administrar tus puestos.</p>
+      <div class="login-card">
+        <span class="eyebrow muted">PANEL DE ADMINISTRACIÓN</span><h2>Bienvenido de vuelta</h2><p class="subtle">Ingresa para supervisar y administrar tus puestos.</p>
         <form #loginForm="ngForm" (ngSubmit)="login()">
           <label for="username">Usuario</label><input id="username" name="username" autocomplete="username" [(ngModel)]="username" required maxlength="80">
           <label for="password">Contraseña</label><input id="password" name="password" type="password" autocomplete="current-password" [(ngModel)]="password" required maxlength="256">
@@ -19,6 +24,33 @@
         </form>
         <p class="login-note"><span aria-hidden="true">◇</span> Acceso exclusivo para administración.<br>La ocupación se registra automáticamente mediante sensores.</p>
       </div><p class="login-bottom">Menos vueltas. Más control.</p>
+    </section>
+  </main>
+} @else if (!mode()) {
+  <main class="mode-layout">
+    <section class="mode-shell">
+      <a class="brand" href="/" aria-label="Inicio"><span class="brand-mark">P<span>·</span></span><span>parquea<span class="brand-suffix"> / IoT</span></span></a>
+      <div class="mode-copy">
+        <span class="eyebrow muted">ELIGE LA FUENTE DE DATOS</span>
+        <h1>¿Cómo quieres usar Parquea?</h1>
+        <p class="subtle">Elige la fuente de datos. La elección se guarda en este navegador y puedes cambiarla después desde Configuración.</p>
+      </div>
+      <div class="mode-options">
+        <button class="mode-option" type="button" (click)="setMode('hall')">
+          <span class="mode-icon" aria-hidden="true">◉</span>
+          <strong>Hall real</strong>
+          <small>1 puesto · sensor 49E en ESP32-C3</small>
+          <span class="mode-detail">Lectura magnética directa por GPIO0</span>
+        </button>
+        <button class="mode-option" type="button" (click)="setMode('simulacion')">
+          <span class="mode-icon" aria-hidden="true">▦</span>
+          <strong>Simulación</strong>
+          <small>4 puestos · Wokwi A1–A4</small>
+          <span class="mode-detail">Potenciómetros y switches en el simulador</span>
+        </button>
+      </div>
+      <p class="login-note"><span aria-hidden="true">◇</span> La ocupación la determinan los sensores; el panel solo la muestra.</p>
+      <button class="text-button mode-logout" type="button" (click)="logout()" [disabled]="busy()">Cerrar sesión</button>
     </section>
   </main>
 } @else {
@@ -31,30 +63,42 @@
         <button [class.active]="tab() === 'slots'" [attr.aria-current]="tab() === 'slots' ? 'page' : null" (click)="navigate('slots')"><span aria-hidden="true">▤</span> Puestos</button>
         <button [class.active]="tab() === 'settings'" [attr.aria-current]="tab() === 'settings' ? 'page' : null" (click)="navigate('settings')"><span aria-hidden="true">⚙</span> Configuración</button>
       </nav>
-      <div class="sidebar-bottom"><div class="sensor-info"><span class="dot"></span><strong>Detección automática</strong><p>Los sensores informan la ocupación de cada puesto.</p></div>
+      <div class="sidebar-bottom"><div class="sensor-info"><span class="dot"></span><strong>Detección automática</strong><p>{{ mode() === 'hall' ? 'El sensor Hall 49E informa la ocupación del puesto H1.' : 'Los sensores informan la ocupación de cada puesto.' }}</p></div>
         <div class="admin-profile"><span class="avatar">AD</span><div><strong>Administrador</strong><small>Acceso de gestión</small></div></div>
         <button class="logout" (click)="logout()" [disabled]="busy()">Cerrar sesión <span aria-hidden="true">↗</span></button>
       </div>
     </aside>
     <div class="main-column">
-      <header class="topbar"><span>{{ config().nombre }}</span><div class="connection" [class.offline]="!connected()" role="status"><span class="dot"></span>{{ connected() ? 'Servidor conectado' : 'Reconectando…' }}</div></header>
+      <header class="topbar"><span>{{ config().nombre }}</span><div class="topbar-actions"><button class="mode-badge" type="button" (click)="changeMode()" [attr.aria-label]="'Modo actual: ' + modeLabel() + '. Cambiar modo'"><span class="dot"></span>{{ modeLabel() }}</button><div class="connection" [class.offline]="!connected()" role="status"><span class="dot"></span>{{ connected() ? 'Servidor conectado' : 'Reconectando…' }}</div></div></header>
       <main class="content">
-        <div class="page-heading"><div><span class="eyebrow muted">TU ESPACIO DE CONTROL</span><h1>{{ tab() === 'overview' ? 'Vista general' : tab() === 'slots' ? 'Administrar puestos' : 'Configuración' }}</h1><p class="subtle">{{ tab() === 'overview' ? 'Todo lo que pasa en tu estacionamiento, en un solo lugar.' : tab() === 'slots' ? 'Organiza tus espacios y gestiona su disponibilidad.' : 'Ajusta los detalles de tu estacionamiento y la conexión de sensores.' }}</p></div><span class="admin-tag">ADMINISTRADOR</span></div>
+        <div class="page-heading"><div><span class="eyebrow muted">TU ESPACIO DE CONTROL</span><h1>{{ tab() === 'overview' ? 'Vista general' : tab() === 'slots' ? (mode() === 'hall' ? 'Administrar puesto Hall' : 'Administrar puestos') : 'Configuración' }}</h1><p class="subtle">{{ tab() === 'overview' ? 'Todo lo que pasa en tu estacionamiento, en un solo lugar.' : tab() === 'slots' ? 'Organiza tus espacios y gestiona su disponibilidad.' : 'Ajusta los detalles de tu estacionamiento y la conexión de sensores.' }}</p></div><span class="admin-tag">ADMINISTRADOR</span></div>
         @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
         @if (notice()) { <div class="alert success" role="status">{{ notice() }}<button aria-label="Descartar aviso" (click)="notice.set('')">×</button></div> }
         @if (!connected()) { <div class="alert warning" role="status">No se pudo obtener el estado actual. Los puestos habilitados se muestran sin datos hasta recuperar la conexión.</div> }
+        @if (mode() === 'hall' && visibleSlots().length === 0) { <div class="alert warning" role="status">El puesto H1 no está disponible. Actualiza el backend o revisa la conexión del sensor.</div> }
 
         @if (tab() === 'overview') {
           <section class="metrics" aria-label="Resumen de ocupación">
-            <article class="metric"><div><span>Puestos totales</span><i aria-hidden="true">▦</i></div><strong>{{ slots().length }}</strong><small>{{ enabledCount() }} habilitados para operar</small></article>
+            <article class="metric"><div><span>Puestos totales</span><i aria-hidden="true">▦</i></div><strong>{{ visibleSlots().length }}</strong><small>{{ enabledCount() }} habilitados para operar</small></article>
             <article class="metric metric-free"><div><span>Disponibles</span><i aria-hidden="true">↗</i></div><strong>{{ counts().libre }}<span>libres</span></strong><small>Espacios listos para recibir vehículos</small></article>
             <article class="metric"><div><span>Ocupados</span><i class="red" aria-hidden="true">▰</i></div><strong>{{ counts().ocupado }}</strong><small>{{ occupation() }}% de los puestos habilitados</small></article>
-            <article class="metric"><div><span>Requieren atención</span><i class="amber" aria-hidden="true">!</i></div><strong>{{ counts().sin_datos + counts().deshabilitado }}</strong><small>{{ counts().sin_datos }} sin datos · {{ counts().deshabilitado }} deshabilitados</small></article>
+            <article class="metric"><div><span>Requieren atención</span><i class="amber" aria-hidden="true">!</i></div><strong>{{ counts().sin_datos + counts().deshabilitado }}</strong><small>{{ counts().sin_datos }} sin datos · {{ counts().deshabilitado }} desactivados</small></article>
           </section>
+          @if (hallSlot(); as hall) {
+            <section class="hall-card" aria-label="Diagnóstico del sensor Hall">
+              <div class="hall-heading"><div><span class="eyebrow muted">SENSOR HALL 49E</span><h2>{{ hall.nombre }}</h2><p class="subtle">{{ hall.sector }}</p></div><span class="status" [attr.data-state]="hall.estado"><span class="dot"></span>{{ labels[hall.estado] }}</span></div>
+              <div class="hall-readings">
+                <div><span>Estado del sensor</span><strong>{{ labels[hall.estado_sensor] }}</strong></div>
+                <div><span>Lectura ADC</span><strong class="mono">{{ hall.adc ?? '—' }}</strong></div>
+                <div><span>Último reporte</span><strong>{{ hall.ultimo_reporte ? (hall.ultimo_reporte | date:'HH:mm:ss') : 'Sin reportes' }}</strong></div>
+              </div>
+              <p class="field-help">El baseline se calibra al encender el ESP32-C3 con el puesto vacío. Los umbrales de ocupación están en el firmware.</p>
+            </section>
+          }
           <section class="parking-section"><div class="section-heading"><div><h2>Estado del estacionamiento</h2><p class="subtle">La ocupación se actualiza automáticamente.</p></div><span class="live-badge"><span class="dot"></span> EN VIVO</span></div>
             <div class="parking-surface"><div class="entry-label"><span>ENTRADA</span><span aria-hidden="true">↓</span><div></div></div>
-              <div class="parking-grid">
-                @for (slot of slots(); track slot.id) {
+              <div class="parking-grid" [class.single]="mode() === 'hall'">
+                @for (slot of visibleSlots(); track slot.id) {
                   <button class="parking-slot" [attr.data-state]="slot.estado" (click)="edit(slot, $event)" [attr.aria-label]="'Editar ' + slot.nombre + ', ' + labels[slot.estado]">
                     <div class="slot-heading"><strong>{{ slot.nombre }}</strong><span>{{ slot.id }}</span></div>
                     <div class="vehicle-area" aria-hidden="true">@if (slot.estado === 'ocupado') { <div class="car"><div class="windshield"></div><div class="car-roof"></div><div class="rear-window"></div></div> } @else if (slot.estado === 'libre') { <span class="free-symbol">P</span> } @else { <span class="inactive-symbol">{{ slot.estado === 'deshabilitado' ? '⊘' : '· · ·' }}</span> }</div>
@@ -65,7 +109,7 @@
             </div>
             <div class="parking-footer"><div class="legend">@for (state of states; track state) { <span [attr.data-state]="state"><i></i>{{ labels[state] }}</span> }</div><small>Selecciona un puesto para editarlo</small></div>
           </section>
-          <section class="details-section"><div class="section-heading"><h2>Detalle de sensores</h2><button class="text-button" (click)="navigate('slots')">Administrar puestos <span aria-hidden="true">↗</span></button></div><div class="table-wrap"><table><thead><tr><th>Puesto</th><th>Sector</th><th>Estado</th><th>Lectura ADC</th><th>Último reporte</th></tr></thead><tbody>@for (slot of slots(); track slot.id) { <tr><td><strong>{{ slot.nombre }}</strong><small class="cell-id">{{ slot.id }}</small></td><td>{{ slot.sector }}</td><td><span class="status" [attr.data-state]="slot.estado"><span class="dot"></span>{{ labels[slot.estado] }}</span></td><td class="mono">{{ slot.adc ?? '—' }}</td><td>{{ slot.ultimo_reporte ? (slot.ultimo_reporte | date:'HH:mm:ss') : 'Sin reportes' }}</td></tr> }</tbody></table></div></section>
+          <section class="details-section"><div class="section-heading"><h2>Detalle de sensores</h2><button class="text-button" (click)="navigate('slots')">Administrar puestos <span aria-hidden="true">↗</span></button></div><div class="table-wrap"><table><thead><tr><th>Puesto</th><th>Sector</th><th>Estado</th><th>Lectura ADC</th><th>Último reporte</th></tr></thead><tbody>@for (slot of visibleSlots(); track slot.id) { <tr><td><strong>{{ slot.nombre }}</strong><small class="cell-id">{{ slot.id }}</small></td><td>{{ slot.sector }}</td><td><span class="status" [attr.data-state]="slot.estado"><span class="dot"></span>{{ labels[slot.estado] }}</span></td><td class="mono">{{ slot.adc ?? '—' }}</td><td>{{ slot.ultimo_reporte ? (slot.ultimo_reporte | date:'HH:mm:ss') : 'Sin reportes' }}</td></tr> }</tbody></table></div></section>
         }
         @if (tab() === 'slots') {
           <div class="filters"><label class="search"><span class="sr-only">Buscar puesto</span><input placeholder="Buscar por nombre, ID o sector…" [ngModel]="search()" (ngModelChange)="search.set($event)"></label><label><span class="sr-only">Filtrar por estado</span><select [ngModel]="filter()" (ngModelChange)="filter.set($event)"><option value="todos">Todos los estados</option>@for (state of states; track state) { <option [value]="state">{{ labels[state] }}</option> }</select></label><span class="subtle">{{ filtered().length }} puestos</span></div>
@@ -74,8 +118,9 @@
           } @empty { <div class="empty-state"><h2>No hay coincidencias</h2><p>Prueba con otro nombre o cambia el filtro.</p></div> }</section>
         }
         @if (tab() === 'settings') {
+          <section class="settings-card"><span class="eyebrow muted">MODO DE DATOS</span><h2>Fuente de los puestos</h2><p class="subtle">Elige entre el sensor Hall real y la simulación de cuatro puestos. La elección se guarda en este navegador.</p><div class="mode-switch"><button type="button" [class.active]="mode() === 'hall'" (click)="setMode('hall')">Hall real · H1</button><button type="button" [class.active]="mode() === 'simulacion'" (click)="setMode('simulacion')">Simulación · A1–A4</button></div></section>
           <section class="settings-card"><span class="eyebrow muted">GENERAL</span><h2>Detalles del estacionamiento</h2><p class="subtle">Estos ajustes se aplican a todos los puestos.</p><form #settingsForm="ngForm" (ngSubmit)="saveSettings()"><label for="site-name">Nombre del estacionamiento</label><input id="site-name" name="siteName" [(ngModel)]="settingsDraft.nombre" required maxlength="80" pattern=".*\S.*"><label for="stale-time">Tiempo para marcar «Sin datos»</label><div class="input-with-unit"><input id="stale-time" name="staleTime" type="number" min="3" max="300" step="1" [(ngModel)]="settingsDraft.segundos_sin_datos" required><span>segundos</span></div><p class="field-help">Si un sensor deja de reportar durante este tiempo, su puesto se marca sin datos. Entre 3 y 300 segundos.</p><button class="primary" [disabled]="busy() || settingsForm.invalid">{{ busy() ? 'Guardando…' : 'Guardar configuración' }}</button></form></section>
-          <div class="info-card"><span aria-hidden="true">◇</span><div><h3>La ocupación la determina el sensor</h3><p>Puedes deshabilitar puestos por mantenimiento o cambiar su información. Los estados libre y ocupado se reciben automáticamente del dispositivo.</p></div></div>
+          <div class="info-card"><span aria-hidden="true">◇</span><div><h3>La ocupación la determina el sensor</h3><p>Puedes desactivar puestos por mantenimiento o cambiar su información. Los estados libre y ocupado se reciben automáticamente del dispositivo.</p></div></div>
         }
         <footer class="page-footer"><span>parquea / IoT</span><span>{{ updated() ? 'Última sincronización: ' + (updated() | date:'HH:mm:ss') : 'Esperando sincronización' }}</span></footer>
       </main>

@@ -1744,3 +1744,251 @@ td strong {
     font-size: 13px;
   }
 }
+
+/* Modo de datos: Hall real o simulacion */
+.mode-layout {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background: #dce8db;
+}
+.mode-shell {
+  width: min(760px, 100%);
+  background: #fff;
+  border: 1px solid #b7c8bc;
+  border-radius: 16px;
+  padding: 40px;
+  box-shadow: 0 24px 60px #203a2c14;
+}
+.mode-copy {
+  margin-top: 34px;
+}
+.mode-copy h1 {
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.15;
+  letter-spacing: -1.4px;
+  margin: 10px 0;
+}
+.mode-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 30px;
+}
+.mode-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  text-align: left;
+  background: #f7faf5;
+  border: 2px solid #c8d6c6;
+  border-radius: 12px;
+  padding: 22px;
+  color: #172c22;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.mode-option:hover {
+  border-color: #22613b;
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #203a2c14;
+}
+.mode-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #dcefe1;
+  color: #184e2c;
+  font-size: 22px;
+}
+.mode-option strong {
+  font-family: Manrope, sans-serif;
+  font-size: 20px;
+  letter-spacing: -0.4px;
+}
+.mode-option small {
+  color: #344b3b;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mode-detail {
+  color: #47594d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.mode-shell .login-note {
+  margin-top: 28px;
+}
+.mode-logout {
+  margin-top: 18px;
+  font-size: 13px;
+}
+.mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #b7c8bc;
+  background: #f0f6ed;
+  color: #154a30;
+  border-radius: 999px;
+  padding: 6px 8px 6px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 22px;
+}
+.mode-chip .text-button {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+.mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #b7c8bc;
+  background: #f0f6ed;
+  color: #154a30;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mode-badge:hover {
+  background: #e2efe4;
+}
+.mode-badge .dot {
+  width: 6px;
+  height: 6px;
+  color: #22613b;
+}
+.mini-parking.single {
+  max-width: 160px;
+}
+.mini-parking.single > span {
+  width: 100%;
+  border-left: 2px solid #c5d5be;
+  border-right: 0;
+}
+.parking-grid.single {
+  grid-template-columns: minmax(0, 430px);
+  justify-content: center;
+}
+.parking-grid.single .vehicle-area {
+  height: 150px;
+}
+.hall-card {
+  border: 1px solid #b7c8bc;
+  border-radius: 11px;
+  background: white;
+  padding: 22px;
+  margin-bottom: 28px;
+}
+.hall-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.hall-heading h2 {
+  font-size: 20px;
+  letter-spacing: -0.6px;
+  margin: 6px 0 4px;
+}
+.hall-readings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+.hall-readings > div {
+  background: #f5f8f3;
+  border: 1px solid #dce4d8;
+  border-radius: 9px;
+  padding: 14px;
+}
+.hall-readings span {
+  display: block;
+  color: #47594d;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+.hall-readings strong {
+  font-family: Manrope, sans-serif;
+  font-size: 19px;
+  color: #172c22;
+  letter-spacing: -0.4px;
+}
+.hall-card .field-help {
+  margin-top: 14px;
+}
+.mode-switch {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+}
+.mode-switch button {
+  border: 1px solid #b7c8bc;
+  background: #f7faf5;
+  color: #344b3b;
+  border-radius: 9px;
+  padding: 11px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mode-switch button.active {
+  background: #d9eadf;
+  border-color: #22613b;
+  color: #154a30;
+  box-shadow: inset 0 0 0 1px #22613b;
+}
+@media (max-width: 850px) {
+  .mode-options {
+    grid-template-columns: 1fr;
+  }
+  .mode-shell {
+    padding: 28px;
+  }
+  .topbar-actions {
+    gap: 10px;
+  }
+  .hall-readings {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .mode-layout {
+    padding: 16px 12px;
+    align-items: flex-start;
+  }
+  .mode-shell {
+    padding: 22px;
+    margin-top: 20px;
+  }
+  .mode-chip {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .mode-badge {
+    max-width: 46vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hall-card {
+    padding: 18px;
+  }
+  .hall-heading {
+    flex-direction: column;
+  }
+}

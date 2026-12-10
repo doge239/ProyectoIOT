@@ -6,6 +6,8 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / "backend" / ".env")
 
+KNOWN_SLOTS = ("A1", "A2", "A3", "A4", "H1")
+
 
 class Settings:
     def __init__(self):
@@ -20,10 +22,10 @@ class Settings:
         self.device_keys = json.loads(os.getenv("DEVICE_KEYS", "{}"))
         if not isinstance(self.device_keys, dict) or any(
             not isinstance(key, str) or len(key) < 24 or not isinstance(slots, list)
-            or not slots or any(slot not in ("A1", "A2", "A3", "A4") for slot in slots)
+            or not slots or any(slot not in KNOWN_SLOTS for slot in slots)
             for key, slots in self.device_keys.items()
         ):
-            raise RuntimeError("DEVICE_KEYS requiere claves de al menos 24 caracteres y listas de puestos A1–A4.")
+            raise RuntimeError("DEVICE_KEYS requiere claves de al menos 24 caracteres y listas de puestos A1–A4/H1.")
         self.allow_anonymous = os.getenv("ALLOW_ANONYMOUS_TELEMETRY", "false").lower() == "true"
         self.origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "").split(",") if x.strip()]
         self.session_hours = int(os.getenv("SESSION_HOURS", "8"))

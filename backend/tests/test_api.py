@@ -17,6 +17,7 @@ from backend.main import create_app, fingerprint, utcnow
 
 DEVICE_KEY = "test-device-key-with-at-least-24-chars"
 SECOND_KEY = "second-device-key-with-at-least-24-chars"
+HALL_KEY = "hall-device-key-with-at-least-24-chars"
 PASSWORD = "test-password-never-use-in-production"
 
 
@@ -40,7 +41,7 @@ def setup(tmp_path, password_hash, request):
         url = target.update_query_dict({'options': f'-csearch_path={schema}'}).render_as_string(hide_password=False)
     settings = SimpleNamespace(production=False, database_url=url,
                            admin_username="admin", admin_password_hash=password_hash,
-                           device_keys={DEVICE_KEY: ["A1", "A2", "A3", "A4"], SECOND_KEY: ["A2"]},
+                           device_keys={DEVICE_KEY: ["A1", "A2", "A3", "A4"], SECOND_KEY: ["A2"], HALL_KEY: ["H1"]},
                            allow_anonymous=False, session_hours=8,
                            origins=["https://frontend.example", "https://localhost"])
     yield settings
@@ -65,6 +66,10 @@ def admin(client):
 
 def reading(occupied=True):
     return {"A1": {"ocupado": occupied, "adc": 3000 if occupied else 500}}
+
+
+def hall_reading(occupied=True):
+    return {"H1": {"ocupado": occupied, "adc": 3000 if occupied else 500}}
 
 
 def slot_edit(**updates):
@@ -92,6 +97,38 @@ def test_disabled_slot_cannot_be_reenabled_by_sensor(client, admin):
     assert state['nombre'] == 'Acceso principal'
     assert state['motivo_desactivacion'] == 'Mantenimiento'
     assert client.put('/api/puestos/A1', json=slot_edit(habilitado=True), headers=admin).json()['estado'] == 'libre'
+
+
+def test_hall_slot_is_seeded(client, admin):
+    slots = client.get('/api/puestos', headers=admin).json()['puestos']
+    assert set(slots) == {"A1", "A2", "A3", "A4", "H1"}
+    assert slots['H1']['nombre'] == 'Hall 1'
+    assert slots['H1']['estado'] == 'sin_datos'
+
+
+def test_hall_device_permissions_and_telemetry(client, admin):
+    hall = {"X-Device-Key": HALL_KEY}
+    assert client.post('/api/telemetria', json=hall_reading(), headers=hall).status_code == 204
+    state = client.get('/api/puestos', headers=admin).json()['puestos']['H1']
+    assert state['estado'] == 'ocupado'
+    assert state['estado_sensor'] == 'ocupado'
+    assert state['adc'] == 3000
+    assert client.post('/api/telemetria', json=hall_reading(False), headers=hall).status_code == 204
+    assert client.get('/api/puestos', headers=admin).json()['puestos']['H1']['estado'] == 'libre'
+    # La clave de simulación no puede escribir H1 y la del Hall no puede escribir A1.
+    assert client.post('/api/telemetria', json=hall_reading(), headers={"X-Device-Key": DEVICE_KEY}).status_code == 403
+    assert client.post('/api/telemetria', json=reading(), headers=hall).status_code == 403
+    assert client.post('/api/telemetria', json={"H2": {"ocupado": True, "adc": 3}}, headers=hall).status_code == 403
+
+
+def test_hall_slot_can_be_disabled(client, admin):
+    hall = {"X-Device-Key": HALL_KEY}
+    client.post('/api/telemetria', json=hall_reading(), headers=hall)
+    assert client.put('/api/puestos/H1', json=slot_edit(), headers=admin).status_code == 200
+    state = client.get('/api/puestos', headers=admin).json()['puestos']['H1']
+    assert state['estado'] == 'deshabilitado'
+    assert state['estado_sensor'] == 'ocupado'
+    assert state['motivo_desactivacion'] == 'Mantenimiento'
 
 
 def test_stale_sensor_and_expired_session(client, admin):
@@ -176,7 +213,7 @@ def test_stream_pushes_changes_and_revokes_session(setup):
                             return json.loads(chunk)
 
                 try:
-                    assert len((await next_message())['puestos']) == 4
+                    assert len((await next_message())['puestos']) == 5
                     assert (await client.post('/api/telemetria', json=reading(), headers={"X-Device-Key": DEVICE_KEY})).status_code == 204
                     # The notification must wake the stream before its 1s timer.
                     update = await asyncio.wait_for(next_message(), timeout=0.9)
